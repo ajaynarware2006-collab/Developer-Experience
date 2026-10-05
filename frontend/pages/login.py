@@ -111,16 +111,14 @@ def render_login():
                     key="forgot_password",
                 ):
 
-                    st.info(
-                        "Password recovery will be available soon."
-                    )
+                    st.info("Password recovery will be available soon.")
 
             # ----------------------------------------------------
             # LOGIN
             # ----------------------------------------------------
 
-            if "account_created" not in st.session_state:
-                st.session_state["account_created"] = False
+            # if "account_created" not in st.session_state:
+            #     st.session_state["account_created"] = False
 
             if st.button(
                 "LOGIN",
@@ -132,17 +130,13 @@ def render_login():
 
                 if not email.strip():
 
-                    st.error(
-                        "Please enter your email."
-                    )
+                    st.error("Please enter your email.")
 
                     st.stop()
 
                 if not password:
 
-                    st.error(
-                        "Please enter your password."
-                    )
+                    st.error("Please enter your password.")
 
                     st.stop()
 
@@ -155,15 +149,11 @@ def render_login():
 
                     if user and user.get("access_token"):
 
-                        st.session_state["access_token"] = user[
-                            "access_token"
-                        ]
+                        st.session_state["access_token"] = user["access_token"]
 
                     if user is None:
 
-                        st.error(
-                            "Invalid email or password."
-                        )
+                        st.error("Invalid email or password.")
 
                         st.stop()
 
@@ -197,9 +187,7 @@ def render_login():
                     # LOAD PROFILE FROM DATABASE
                     # --------------------------------------------
 
-                    profile = get_profile(
-                        user["id"]
-                    )
+                    profile = get_profile(user["id"])
 
                     if profile is None:
 
@@ -213,33 +201,24 @@ def render_login():
                             "onboarding_step"
                         ] = 1
 
-                        st.session_state[
-                            "page"
-                        ] = "onboarding"
+                        st.session_state["page"] = "onboarding"
 
                     else:
 
                         # Existing user
 
-                        st.session_state[
-                            "profile_id"
-                        ] = profile.id
+                        st.session_state["profile_id"] = profile.id
 
-                        st.session_state[
-                            "onboarding_complete"
-                        ] = True
+                        st.session_state["onboarding_complete"] = True
 
-                        st.session_state[
-                            "page"
-                        ] = "dashboard"
+                        st.session_state["page"] = "dashboard"
+                        st.query_params["page"] = "dashboard"
 
                     st.rerun()
 
                 except Exception as error:
 
-                    st.error(
-                        f"Unable to login right now: {error}"
-                    )
+                    st.error(f"Unable to login right now: {error}")
 
             # ----------------------------------------------------
             # DIVIDER
