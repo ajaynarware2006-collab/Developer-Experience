@@ -3,6 +3,7 @@ from sqlalchemy import (
     Text,
     Integer,
     ForeignKey,
+    JSON,
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -43,6 +44,12 @@ class RoadmapPhase(Base):
     phase_order: Mapped[int] = mapped_column(
         Integer,
         nullable=False
+    )
+
+    skills : Mapped[list] = mapped_column(
+        JSON,
+        default=list,
+        nullable=False,
     )
 
     roadmap = relationship(

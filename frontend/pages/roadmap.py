@@ -38,7 +38,6 @@ def render_roadmap():
     # ============================================================
 
     roadmap_data = get_roadmap(user_id)
-    st.markdown(roadmap_data)
 
     phases = roadmap_data["phases"]
 
@@ -49,14 +48,6 @@ def render_roadmap():
     # ============================================================
     # INITIALIZE TASK PROGRESS
     # ============================================================
-
-    if "roadmap_progress" not in st.session_state:
-
-        st.session_state["roadmap_progress"] = {}
-
-
-    progress = st.session_state["roadmap_progress"]
-
 
     # ============================================================
     # HEADER
@@ -114,29 +105,19 @@ def render_roadmap():
     total_tasks = 0
     completed_tasks = 0
 
+    for phase in phases:
 
-    for phase_index, phase in enumerate(phases):
-
-        for topic_index, topic in enumerate(
-            phase["topics"]
-        ):
-
-            task_id = create_task_id(
-                phase_index,
-                topic_index,
-            )
+        for task in phase.get("tasks", []):
 
             total_tasks += 1
 
-            if progress.get(task_id, False):
+            if task.get("completed", False):
                 completed_tasks += 1
 
 
     if total_tasks > 0:
 
-        overall_progress = int(
-            completed_tasks / total_tasks * 100
-        )
+        overall_progress = roadmap_data.get("progress",0)
 
     else:
 
@@ -254,13 +235,10 @@ def render_roadmap():
 
     for phase_index, phase in enumerate(phases):
 
-        for task in phase["tasks"]:
-
-            total_tasks += 1
-
-            if task["completed"]:
-                completed_tasks += 1
-
+        render_phase(
+            phase=phase,
+            phase_index=phase_index,
+        )
 
     # ============================================================
     # BOTTOM
@@ -307,7 +285,6 @@ def render_roadmap():
 def render_phase(
     phase,
     phase_index,
-    progress,
 ):
 
     tasks = phase["tasks"]
@@ -315,18 +292,8 @@ def render_phase(
     completed = sum(
         1
         for task in tasks
-        if task["completed"]
+        if task.get("completed", False)
     )
-
-    for topic_index, topic in enumerate(tasks):
-
-        task_id = create_task_id(
-            phase_index,
-            topic_index,
-        )
-
-        if progress.get(task_id, False):
-            completed += 1
 
 
     if tasks:
@@ -691,16 +658,4 @@ def render_phase(
         )
 
 
-# =================================================================
-# TASK ID
-# =================================================================
-
-def create_task_id(
-    phase_index,
-    topic_index,
-):
-
-    return (
-        f"phase_{phase_index}"
-        f"_task_{topic_index}"
-    )
+# =============================================================

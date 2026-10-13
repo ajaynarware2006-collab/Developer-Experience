@@ -230,15 +230,16 @@ def render_dashboard():
             )
 
 
-            st.button(
+            if st.button(
                 "⌁   Roadmap",
                 key="dashboard_roadmap_nav",
                 use_container_width=True,
-            )
+            ):
 
-                # st.session_state["page"] = "roadmap"
+                st.session_state["page"] = "roadmap"
+                st.query_params["page"] = "roadmap"
 
-                # st.rerun()
+                st.rerun()
 
 
             if st.button(

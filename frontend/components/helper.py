@@ -55,3 +55,4 @@ def logout_user():
         )
 
     st.session_state["page"] = "landing"
+    st.query_params["page"] = "landing"

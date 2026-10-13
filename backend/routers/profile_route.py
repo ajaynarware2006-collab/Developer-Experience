@@ -1,9 +1,13 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException , Depends
 
 from backend.repositories.profile_repository import (
     create_profile,
     get_profile_by_user_id,
     update_profile,
+)
+
+from backend.services.auth_service import (
+    get_current_user,
 )
 
 from backend.schemas.developer_profile import (
@@ -45,8 +49,14 @@ def serialize_profile(profile):
     "/{user_id}",
     response_model=DeveloperProfileResponse,
 )
-def get_profile(user_id: int):
+def get_profile(user_id: int ,
+                current_user_id : int = Depends(get_current_user)):
 
+    if user_id != current_user_id:
+
+        raise HTTPException(status_code=403,
+                            detail="You cannot access this profile")
+    
     profile = get_profile_by_user_id(
         user_id
     )
@@ -72,7 +82,14 @@ def get_profile(user_id: int):
 def create_user_profile(
     user_id: int,
     data: DeveloperProfileCreate,
+    current_user_id : int = Depends(get_current_user),
 ):
+
+    if user_id != current_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot create a profile for another user"
+        )
 
     existing_profile = get_profile_by_user_id(
         user_id
@@ -110,7 +127,14 @@ def create_user_profile(
 def update_user_profile(
     user_id: int,
     data: DeveloperProfileUpdate,
+    current_user_id : int = Depends(get_current_user),
 ):
+
+    if user_id != current_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot update another user's profile."
+        )
 
     existing_profile = get_profile_by_user_id(
         user_id

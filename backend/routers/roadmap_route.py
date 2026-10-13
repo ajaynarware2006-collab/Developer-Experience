@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException , Depends
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
@@ -16,6 +16,7 @@ from backend.services.roadmap_engine import (
     generate_roadmap,
 )
 
+from backend.services.auth_service import get_current_user
 
 roadmap_router = APIRouter(
     prefix="/devxp/roadmap",
@@ -31,6 +32,7 @@ def load_roadmap(
     db,
     user_id: int,
 ):
+
 
     statement = (
         select(Roadmap)
@@ -87,7 +89,7 @@ def serialize_roadmap(
                 "description": phase.description,
                 "project": phase.project,
                 "phase_order": phase.phase_order,
-                "skills": [],
+                "skills": phase.skills or [],
                 "tasks": tasks,
             }
         )
@@ -108,7 +110,14 @@ def serialize_roadmap(
 # =================================================================
 
 @roadmap_router.get("/{user_id}")
-def get_roadmap(user_id: int,):
+def get_roadmap(user_id: int,
+                current_user_id : int =Depends(get_current_user)):
+
+    if user_id != current_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot access this roadmap."
+        )
 
     profile = get_profile_by_user_id(user_id)
 
@@ -166,13 +175,10 @@ def get_roadmap(user_id: int,):
                 phase = RoadmapPhase(
                     roadmap_id=roadmap.id,
                     title=phase_data["title"],
-                    description=phase_data.get(
-                        "description"
-                    ),
-                    project=phase_data.get(
-                        "project"
-                    ),
+                    description=phase_data.get("description"),
+                    project=phase_data.get("project"),
                     phase_order=phase_index,
+                    skills=phase_data.get("skills", []),
                 )
 
                 db.add(phase)
@@ -233,7 +239,14 @@ def update_task(
     user_id: int,
     task_id: int,
     completed: bool,
+    current_user_id : int = Depends(get_current_user)
 ):
+
+    if user_id != current_user_id:
+        raise HTTPException(
+            status_code=403,
+            detail="You cannot modify this roadmap."
+        )
 
     with SessionLocal() as db:
 
