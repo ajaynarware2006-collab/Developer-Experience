@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from backend.database.connection import SessionLocal
 from backend.models.verification_code import (
@@ -44,7 +44,8 @@ def get_latest_verification(
                 == user_id
             )
             .order_by(
-                EmailVerification.created_at.desc()
+                EmailVerification.created_at.desc(),
+                EmailVerification.id.desc(),
             )
         )
 
@@ -89,3 +90,12 @@ def mark_verified(
         )
 
         db.commit()
+
+def count_since(user_id: int, since: datetime) -> int:
+    with SessionLocal() as db:
+        return db.scalar(
+            select(func.count(EmailVerification.id)).where(
+                EmailVerification.user_id == user_id,
+                EmailVerification.created_at >= since,
+            )
+        ) or 0

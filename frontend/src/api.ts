@@ -1,23 +1,66 @@
-export const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+export const API_URL = ((import.meta.env.VITE_API_URL as string | undefined) || 'http://localhost:8000').replace(/\/$/, '');
+const TOKEN_KEY = 'devxp_token';
 
-export function getToken() { return localStorage.getItem('devxp_token') || ''; }
-export function setToken(token: string) { localStorage.setItem('devxp_token', token); }
-export function clearSession() { localStorage.removeItem('devxp_token'); localStorage.removeItem('devxp_user'); localStorage.removeItem('devxp_pending_user'); }
-export function getSavedUser(): any { try { return JSON.parse(localStorage.getItem('devxp_user') || 'null'); } catch { return null; } }
-export function saveUser(user: any) { localStorage.setItem('devxp_user', JSON.stringify(user)); }
+export const getToken = () => localStorage.getItem(TOKEN_KEY);
+export const setToken = (t: string) => localStorage.setItem(TOKEN_KEY, t);
+export const clearSession = () => localStorage.removeItem(TOKEN_KEY);
 
-export async function api<T = any>(path: string, options: RequestInit = {}): Promise<T> {
-  const headers = new Headers(options.headers || {});
-  if (options.body && !headers.has('Content-Type')) headers.set('Content-Type', 'application/json');
+export class ApiError extends Error {
+  status: number;
+  detail: unknown;
+  constructor(status: number, message: string, detail?: unknown) {
+    super(message);
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+function messageFrom(detail: unknown, fallback: string): string {
+  if (typeof detail === 'string') return detail;
+  if (Array.isArray(detail)) return detail.map((d) => (d && typeof d === 'object' && 'msg' in d ? String((d as { msg: unknown }).msg) : String(d))).join(', ');
+  if (detail && typeof detail === 'object' && 'message' in detail) return String((detail as { message: unknown }).message);
+  return fallback;
+}
+
+type Options = { method?: string; body?: unknown; form?: FormData; auth?: boolean };
+
+export async function api<T = any>(path: string, opts: Options = {}): Promise<T> {
+  const headers: Record<string, string> = {};
   const token = getToken();
-  if (token) headers.set('Authorization', `Bearer ${token}`);
-  const response = await fetch(`${API_URL}${path}`, { ...options, headers, credentials: 'include' });
-  const raw = await response.text();
+  if (token && opts.auth !== false) headers.Authorization = `Bearer ${token}`;
+  let body: BodyInit | undefined;
+  if (opts.form) body = opts.form;
+  else if (opts.body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+    body = JSON.stringify(opts.body);
+  }
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, { method: opts.method || (body ? 'POST' : 'GET'), headers, body });
+  } catch {
+    throw new ApiError(0, `Cannot reach the server at ${API_URL}. Is the backend running (and is FRONTEND_URLS set in backend/.env)?`);
+  }
   let data: any = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch { data = raw; }
-  if (!response.ok) {
-    const detail = data?.detail || data?.message || `Request failed (${response.status})`;
-    throw new Error(Array.isArray(detail) ? detail.map((e: any) => e.msg).join(', ') : String(detail));
+  const text = await res.text();
+  if (text) {
+    try { data = JSON.parse(text); } catch { data = text; }
+  }
+  if (!res.ok) {
+    if (res.status === 401 && token && opts.auth !== false) {
+      clearSession();
+      window.dispatchEvent(new Event('devxp:logout')); // session expired -> back to login
+    }
+    throw new ApiError(res.status, messageFrom(data?.detail, `Request failed (${res.status})`), data?.detail);
   }
   return data as T;
+}
+
+export function timeAgo(iso?: string | null): string {
+  if (!iso) return 'never';
+  const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return 'just now';
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  const d = Math.floor(s / 86400);
+  return d === 1 ? 'yesterday' : `${d} days ago`;
 }

@@ -1,49 +1,34 @@
 from fastapi import APIRouter, Depends, HTTPException
 
+from backend.repositories.user_repository import clear_github_data, get_user_by_id
+from backend.routers.auth_route import github_authorize_url
+from backend.services import sync_service
 from backend.services.auth_service import get_current_user
-from backend.repositories.user_repository import get_user_by_id
+from backend.services.jwt_service import create_state_token
 
-from backend.services.github_service import (
-    get_github_stats,
-)
-
-
-router = APIRouter(
-    prefix="/devxp/github",
-    tags=["GitHub"],
-)
+router = APIRouter(prefix="/devxp/github", tags=["GitHub"])
 
 
 @router.get("/stats")
-def github_stats(
-    user_id: int = Depends(get_current_user),
-):
+def github_stats(refresh: bool = False, user_id: int = Depends(get_current_user)):
     user = get_user_by_id(user_id)
-
     if not user:
-        raise HTTPException(
-            status_code=404,
-            detail="User not found.",
-        )
-
+        raise HTTPException(404, "User not found.")
     if not user.github_access_token:
-        raise HTTPException(
-            status_code=400,
-            detail="GitHub account is not connected.",
-        )
-
+        return {"connected": False}
     try:
-
-        return get_github_stats(
-            user.github_access_token
-        )
-
-    except HTTPException:
-        raise
-
+        return sync_service.github_overview(user_id, force=refresh)
     except Exception as error:
+        raise HTTPException(502, f"GitHub API error: {error}")
 
-        raise HTTPException(
-            status_code=502,
-            detail=f"GitHub API error: {str(error)}",
-        )
+
+@router.post("/connect-url")
+def connect_url(user_id: int = Depends(get_current_user)):
+    """Lets an e-mail/password user attach GitHub (the state token remembers who is connecting)."""
+    return {"url": github_authorize_url(create_state_token("github_connect", user_id))}
+
+
+@router.delete("")
+def disconnect(user_id: int = Depends(get_current_user)):
+    clear_github_data(user_id)
+    return {"success": True}

@@ -1,358 +1,89 @@
-from fastapi import APIRouter, HTTPException , Depends
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
+from datetime import timedelta
+
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel
+from sqlalchemy import delete, select
 
 from backend.database.connection import SessionLocal
-
-from backend.models.roadmap import Roadmap
-from backend.models.roadmap_phase import RoadmapPhase
-from backend.models.roadmap_task import RoadmapTask
-
-from backend.repositories.profile_repository import (
-    get_profile_by_user_id,
-)
-
-from backend.services.roadmap_engine import (
-    generate_roadmap,
-)
-
+from backend.models.roadmap_plan import RoadmapPlan, TaskProgress
+from backend.repositories.profile_repository import get_profile_by_user_id
+from backend.services import roadmap_ai, roadmap_service
 from backend.services.auth_service import get_current_user
+from backend.services.integration_store import get_integration
+from backend.services.timeutil import today_in, utcnow
 
-roadmap_router = APIRouter(
-    prefix="/devxp/roadmap",
-    tags=["Roadmap"],
-)
-
-
-# =================================================================
-# LOAD ROADMAP WITH ALL RELATIONSHIPS
-# =================================================================
-
-def load_roadmap(
-    db,
-    user_id: int,
-):
+roadmap_router = APIRouter(prefix="/devxp/roadmap", tags=["Roadmap"])
 
 
-    statement = (
-        select(Roadmap)
-        .options(
-            selectinload(
-                Roadmap.phases
-            ).selectinload(
-                RoadmapPhase.tasks
-            )
-        )
-        .where(
-            Roadmap.user_id == user_id
-        )
-    )
-
-    return db.scalar(statement)
+class TaskToggle(BaseModel):
+    task_key: str
+    completed: bool
 
 
-# =================================================================
-# SERIALIZE ROADMAP
-# =================================================================
-
-def serialize_roadmap(
-    roadmap: Roadmap,
-):
-
-    phases = []
-
-    for phase in sorted(
-        roadmap.phases,
-        key=lambda item: item.phase_order,
-    ):
-
-        tasks = []
-
-        for task in sorted(
-            phase.tasks,
-            key=lambda item: item.task_order,
-        ):
-
-            tasks.append(
-                {
-                    "id": task.id,
-                    "title": task.title,
-                    "completed": task.completed,
-                    "task_order": task.task_order,
-                }
-            )
-
-        phases.append(
-            {
-                "id": phase.id,
-                "title": phase.title,
-                "description": phase.description,
-                "project": phase.project,
-                "phase_order": phase.phase_order,
-                "skills": phase.skills or [],
-                "tasks": tasks,
-            }
-        )
-
-    return {
-        "id": roadmap.id,
-        "user_id": roadmap.user_id,
-        "career_goal": roadmap.career_goal,
-        "timeline": roadmap.timeline,
-        "progress": roadmap.progress,
-        "created_at": roadmap.created_at,
-        "phases": phases,
-    }
-
-
-# =================================================================
-# GET ROADMAP
-# =================================================================
-
-@roadmap_router.get("/{user_id}")
-def get_roadmap(user_id: int,
-                current_user_id : int =Depends(get_current_user)):
-
-    if user_id != current_user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="You cannot access this roadmap."
-        )
-
+@roadmap_router.post("/generate")
+def generate(background: BackgroundTasks, user_id: int = Depends(get_current_user)):
+    """Takes the onboarding info, asks the AI for a week-wise / day-wise plan (runs in the background)."""
     profile = get_profile_by_user_id(user_id)
-
     if profile is None:
-
-        raise HTTPException(
-            status_code=404,
-            detail="Developer profile not found.",
-        )
-
+        raise HTTPException(404, "Complete onboarding first.")
+    current = roadmap_service.latest_plan(user_id)
+    if current and current.status == "generating" and utcnow() - current.created_at < timedelta(minutes=10):
+        return roadmap_service.describe(current, get_integration(user_id).timezone, with_weeks=False)
+    snapshot = {
+        "career_goal": profile.career_goal, "experience_level": profile.experience_level,
+        "experience": profile.experience, "target": profile.target, "timeline": profile.timeline,
+        "daily_time": profile.daily_time, "skills": [s.skill for s in profile.skills],
+    }
+    tz = get_integration(user_id).timezone
     with SessionLocal() as db:
-
-        # ---------------------------------------------------------
-        # Check whether roadmap already exists
-        # ---------------------------------------------------------
-
-        roadmap = load_roadmap(
-            db,
-            user_id,
-        )
-
-        # ---------------------------------------------------------
-        # Create roadmap if it doesn't exist
-        # ---------------------------------------------------------
-
-        if roadmap is None:
-
-            roadmap_data = generate_roadmap(
-                profile
-            )
-
-            roadmap = Roadmap(
-                user_id=user_id,
-                career_goal=roadmap_data[
-                    "career_goal"
-                ],
-                timeline=roadmap_data[
-                    "timeline"
-                ],
-                progress=0,
-            )
-
-            db.add(roadmap)
-
-            db.flush()
-
-            # -----------------------------------------------------
-            # Create phases
-            # -----------------------------------------------------
-
-            for phase_index, phase_data in enumerate(
-                roadmap_data["phases"]
-            ):
-
-                phase = RoadmapPhase(
-                    roadmap_id=roadmap.id,
-                    title=phase_data["title"],
-                    description=phase_data.get("description"),
-                    project=phase_data.get("project"),
-                    phase_order=phase_index,
-                    skills=phase_data.get("skills", []),
-                )
-
-                db.add(phase)
-
-                db.flush()
-
-                # -------------------------------------------------
-                # Create tasks
-                # -------------------------------------------------
-
-                for task_index, topic in enumerate(
-                    phase_data.get(
-                        "topics",
-                        [],
-                    )
-                ):
-
-                    task = RoadmapTask(
-                        phase_id=phase.id,
-                        title=topic,
-                        task_order=task_index,
-                        completed=False,
-                    )
-
-                    db.add(task)
-
-            db.commit()
-
-            # -----------------------------------------------------
-            # Reload roadmap with phases + tasks
-            # -----------------------------------------------------
-
-            roadmap = load_roadmap(
-                db,
-                user_id,
-            )
-
-        if roadmap is None:
-
-            raise HTTPException(
-                status_code=500,
-                detail="Unable to load roadmap.",
-            )
-
-        return serialize_roadmap(
-            roadmap
-        )
-
-
-# =================================================================
-# UPDATE TASK
-# =================================================================
-
-@roadmap_router.patch(
-    "/{user_id}/tasks/{task_id}"
-)
-def update_task(
-    user_id: int,
-    task_id: int,
-    completed: bool,
-    current_user_id : int = Depends(get_current_user)
-):
-
-    if user_id != current_user_id:
-        raise HTTPException(
-            status_code=403,
-            detail="You cannot modify this roadmap."
-        )
-
-    with SessionLocal() as db:
-
-        task = db.get(
-            RoadmapTask,
-            task_id,
-        )
-
-        if task is None:
-
-            raise HTTPException(
-                status_code=404,
-                detail="Task not found.",
-            )
-
-        phase = db.get(
-            RoadmapPhase,
-            task.phase_id,
-        )
-
-        if phase is None:
-
-            raise HTTPException(
-                status_code=404,
-                detail="Roadmap phase not found.",
-            )
-
-        roadmap = db.get(
-            Roadmap,
-            phase.roadmap_id,
-        )
-
-        if roadmap is None:
-
-            raise HTTPException(
-                status_code=404,
-                detail="Roadmap not found.",
-            )
-
-        # ---------------------------------------------------------
-        # Ownership check
-        # ---------------------------------------------------------
-
-        if roadmap.user_id != user_id:
-
-            raise HTTPException(
-                status_code=403,
-                detail="You cannot modify this roadmap.",
-            )
-
-        # ---------------------------------------------------------
-        # Update task
-        # ---------------------------------------------------------
-
-        task.completed = completed
-
-        db.flush()
-
-        # ---------------------------------------------------------
-        # Recalculate roadmap progress
-        # ---------------------------------------------------------
-
-        statement = (
-            select(RoadmapTask)
-            .join(
-                RoadmapPhase,
-                RoadmapPhase.id
-                == RoadmapTask.phase_id,
-            )
-            .where(
-                RoadmapPhase.roadmap_id
-                == roadmap.id
-            )
-        )
-
-        all_tasks = db.scalars(
-            statement
-        ).all()
-
-        total_tasks = len(
-            all_tasks
-        )
-
-        completed_tasks = sum(
-            1
-            for item in all_tasks
-            if item.completed
-        )
-
-        if total_tasks:
-
-            roadmap.progress = int(
-                completed_tasks
-                / total_tasks
-                * 100
-            )
-
-        else:
-
-            roadmap.progress = 0
-
+        plan = RoadmapPlan(user_id=user_id, status="generating", title=f"Roadmap to {profile.career_goal}",
+                           start_date=today_in(tz), plan={"weeks": []}, snapshot=snapshot,
+                           total_weeks=roadmap_ai.parse_weeks(profile.timeline))
+        db.add(plan)
         db.commit()
+        db.refresh(plan)
+    background.add_task(roadmap_ai.run_generation, plan.id)
+    return roadmap_service.describe(plan, tz, with_weeks=False)
 
-        return {
-            "success": True,
-            "task_id": task.id,
-            "completed": task.completed,
-            "progress": roadmap.progress,
-        }
+
+@roadmap_router.get("")
+def get_roadmap(user_id: int = Depends(get_current_user)):
+    plan = roadmap_service.latest_plan(user_id)
+    if plan is None:
+        raise HTTPException(404, "No roadmap yet.")
+    return roadmap_service.describe(plan, get_integration(user_id).timezone)
+
+
+@roadmap_router.patch("/tasks")
+def toggle_task(data: TaskToggle, user_id: int = Depends(get_current_user)):
+    plan = roadmap_service.latest_plan(user_id)
+    if plan is None:
+        raise HTTPException(404, "No roadmap yet.")
+    if data.task_key not in roadmap_service.task_keys(plan.plan or {}):
+        raise HTTPException(400, "Unknown task.")
+    with SessionLocal() as db:
+        existing = db.scalar(select(TaskProgress).where(TaskProgress.plan_id == plan.id, TaskProgress.task_key == data.task_key))
+        if data.completed and existing is None:
+            db.add(TaskProgress(user_id=user_id, plan_id=plan.id, task_key=data.task_key))
+        elif not data.completed and existing is not None:
+            db.execute(delete(TaskProgress).where(TaskProgress.id == existing.id))
+        db.commit()
+    return roadmap_service.describe(plan, get_integration(user_id).timezone, with_weeks=False)
+
+
+@roadmap_router.post("/reschedule")
+def reschedule(user_id: int = Depends(get_current_user)):
+    """Missed some days? Make 'today' point at the first unfinished day."""
+    plan = roadmap_service.latest_plan(user_id)
+    if plan is None or plan.status != "ready":
+        raise HTTPException(400, "Roadmap is not ready.")
+    offset = roadmap_service.first_incomplete_offset(plan)
+    tz = get_integration(user_id).timezone
+    if offset is not None:
+        with SessionLocal() as db:
+            row = db.get(RoadmapPlan, plan.id)
+            row.start_date = today_in(tz) - timedelta(days=offset)
+            db.commit()
+            db.refresh(row)
+            plan = row
+    return roadmap_service.describe(plan, tz, with_weeks=False)
