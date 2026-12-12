@@ -1,4 +1,4 @@
-const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
+export const API_URL = (import.meta.env.VITE_API_URL || 'http://127.0.0.1:8000').replace(/\/$/, '');
 
 export function getToken() { return localStorage.getItem('devxp_token') || ''; }
 export function setToken(token: string) { localStorage.setItem('devxp_token', token); }

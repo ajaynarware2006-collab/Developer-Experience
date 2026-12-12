@@ -24,3 +24,50 @@ body{background:#f4f8fc;color:#24384d}
 /* Keep the signed-in workspace visually consistent with the new icy-glass public site. */
 .workspace{background:linear-gradient(145deg,#f4f8fc,#eef5fa);color:#29445a}.sidebar{background:rgba(255,255,255,.82);border-right:1px solid #dce7f0;box-shadow:8px 0 30px rgba(77,119,147,.04);backdrop-filter:blur(18px)}.sidebar-brand,.sidebar-user,.workspace-topbar{border-color:#e0eaf2}.sidebar-brand{color:#29445a}.sidebar-divider{background:#e2ebf2}.workspace-label{color:#8aa0b1}.sidebar a,.sidebar button{color:#637b8e}.sidebar a:hover,.sidebar button:hover,.sidebar a.active{background:#eaf5fb;color:#458db0}.sidebar-tip{background:linear-gradient(145deg,#f1f7ff,#e4f6fb);border:1px solid #d9e9f3;color:#48677e}.sidebar-tip p{color:#7a92a4}.sidebar-user strong,.user-meta b{color:#2e4b61}.sidebar-user small,.user-meta small{color:#8397a7}.workspace-main{background:transparent}.workspace-topbar{background:rgba(255,255,255,.66);backdrop-filter:blur(16px)}.breadcrumb{color:#7890a2}.topbar-right{color:#678094}.page-heading h1{color:#29445a}.page-heading p{color:#7b90a2}.welcome-panel{background:linear-gradient(120deg,rgba(255,255,255,.96),rgba(231,246,252,.9));border:1px solid #fff;box-shadow:0 12px 32px rgba(77,119,147,.08);color:#29445a}.welcome-copy p,.welcome-panel p{color:#70879a}.welcome-art{opacity:.7}.stat-card,.panel,.roadmap-panel,.next-panel,.quick-panel,.profile-card,.profile-form-panel,.integration-card,.integration-intro,.roadmap-summary,.phase-card,.github-result{background:rgba(255,255,255,.8);border:1px solid #e0eaf2;box-shadow:0 10px 28px rgba(77,119,147,.045);color:#29445a}.stat-label,.stat-card small,.panel-heading p,.progress-details p,.next-task,.roadmap-summary p,.phase-title p,.integration-card p,.integration-intro p{color:#7a90a2}.stat-value,.panel-heading h3,.progress-details>b,.roadmap-summary h2,.phase-title h3,.profile-identity h2,.integration-card h3{color:#2c485e}.stat-icon,.panel-heading .eyebrow{color:#72b7d6}.progress-ring{background:conic-gradient(#8acfe8 var(--progress),#e2edf4 0)}.progress-ring:before{background:#fff}.soft-pill,.tiny-label{background:#eff7fb;border-color:#dceaf2;color:#63869b}.panel-bottom-link{border-color:#e2ebf2}.panel-bottom-link a,.task-action,.task-complete .task-action{color:#4d9ebd}.next-task,.roadmap-task,.profile-info-list>div{border-color:#e6eef4;color:#415f75}.next-index,.phase-number{background:linear-gradient(135deg,#e6eaff,#dff5fa);color:#7194dc}.empty-state p,.empty-large p{color:#7b90a2}.empty-icon,.quick-icon,.integration-icon{background:linear-gradient(135deg,#e5eaff,#dcf4fa);color:#709bd7}.quick-links>a{border-color:#e0eaf2;background:rgba(255,255,255,.7)}.quick-links>a:hover{border-color:#b8dce9;background:#f7fcff}.quick-links b{color:#35536a}.quick-links small{color:#8296a6}.loading-banner,.notice-banner{border-color:#d4e9f1;background:#eff9fc;color:#426d84}.notice-banner a,.notice-banner button{color:#4399ba}.phase-project{background:#f0f8fb;border-color:#d9eaf1;color:#547b91}.phase-project svg{color:#67b7d7}.roadmap-task:hover{background:#f1f8fc}.roadmap-checkbox{border-color:#b5cbd8;color:#fff}.task-complete .roadmap-checkbox{background:#79c9e4;border-color:#79c9e4}.task-complete>span:nth-child(2){color:#8b9ba8}.phase-skills span{border-color:#dceaf2;color:#64879b;background:#f6fbfe}.profile-cover{background:radial-gradient(circle at 70% 0%,#d1f1fb 0,transparent 50%),linear-gradient(120deg,#e7eaff,#d9f4fa);border-color:#dceaf2}.profile-avatar-large{border-color:#fff;background:linear-gradient(135deg,#9ea9f6,#78cde7);color:#fff}.profile-edit-label{color:#4c8eab}.profile-identity p,.profile-info-list span,.profile-note span{color:#7b90a2}.profile-note{border-color:#e0eaf2;background:#f1f8fc;color:#6cb9d6}.profile-save-row{border-color:#e0eaf2}.profile-save-row>span,.save-indicator{color:#7894a4}.save-indicator span{background:#79c9e4}.form-stack label,.profile-fields label{color:#476379}.form-stack input,.form-stack textarea,.form-stack select,.profile-fields input,.profile-fields textarea,.profile-fields select{background:rgba(255,255,255,.88);border:1px solid #d7e5ee;color:#29445a}.form-stack input::placeholder,.profile-fields input::placeholder{color:#9aabb8}.form-stack input:focus,.form-stack textarea:focus,.form-stack select:focus,.profile-fields input:focus,.profile-fields textarea:focus,.profile-fields select:focus{outline:none;border-color:#83cbe4;box-shadow:0 0 0 3px rgba(131,203,228,.16)}.form-error{background:#fff0f0;border-color:#f0cccc;color:#b64f4f}.form-success{background:#eefaf5;border-color:#cdebdc;color:#448c74}.roadmap-task .roadmap-checkbox{background:transparent}.task-complete .roadmap-checkbox{background:#79c9e4}.integration-card>.eyebrow{color:#8298a9}.github-result pre{background:#f1f7fb;color:#466b82}.toast{background:rgba(255,255,255,.94);border-color:#d7e7ef;color:#34566c;box-shadow:0 12px 32px rgba(77,119,147,.15)}
 @media(max-width:850px){.sidebar{box-shadow:14px 0 40px rgba(64,103,132,.15)}.sidebar-scrim{background:rgba(67,94,114,.25)}}
+
+/* Accessibility pass: slightly larger, easier-to-read typography across DEV/XP. */
+:root { font-size: 16px; }
+body { font-size: 16px; }
+.public-header nav { font-size: 15px; }
+.btn { font-size: 14px; }
+.btn-small { font-size: 13px; }
+.btn-large { font-size: 15px; }
+.eyebrow { font-size: 11px; letter-spacing: 1.25px; }
+.hero-sub { font-size: 16px; }
+.hero-proof strong { font-size: 12px; }
+.hero-proof small { font-size: 11px; }
+.ticker { font-size: 10px; }
+.ticker span b { font-size: 11px; }
+.section-heading p, .about-section p { font-size: 15px; }
+.feature-card h3, .step-card h3 { font-size: 17px; }
+.feature-card p, .step-card p { font-size: 14px; }
+.auth-card h1 { font-size: clamp(27px, 3vw, 34px); }
+.auth-subtitle { font-size: 15px; line-height: 1.65; }
+.form-stack label, .profile-fields label { font-size: 14px; }
+.form-stack input, .form-stack textarea, .form-stack select,
+.profile-fields input, .profile-fields textarea, .profile-fields select { font-size: 15px; min-height: 46px; }
+.field-hint, .tiny-note, .auth-foot { font-size: 12px; }
+.auth-switch { font-size: 14px; }
+.workspace-label { font-size: 11px; letter-spacing: 1.1px; }
+.side-link { font-size: 14px; }
+.breadcrumb { font-size: 14px; }
+.page-heading p { font-size: 15px; line-height: 1.65; }
+.stat-label { font-size: 11px; }
+.stat-value { font-size: 25px; }
+.stat-card small { font-size: 12px; }
+.panel-heading h3, .integration-card h3, .phase-title h3 { font-size: 19px; }
+.progress-details p, .roadmap-summary p, .phase-title p,
+.integration-card p, .integration-intro p, .welcome-copy p { font-size: 14px; line-height: 1.7; }
+.next-task, .roadmap-task { font-size: 14px; }
+.quick-links b { font-size: 14px; }
+.quick-links small { font-size: 12px; }
+.profile-identity p, .profile-info-list span, .profile-note span { font-size: 13px; }
+.profile-info-list b { font-size: 14px; }
+.toast, .notice-banner, .loading-banner { font-size: 14px; }
+@media (max-width: 560px) {
+  body { font-size: 15px; }
+  .public-header nav { gap: 14px; font-size: 13px; }
+  .hero-sub { font-size: 15px; }
+  .feature-card p, .step-card p { font-size: 13px; }
+  .side-link { font-size: 14px; }
+}
