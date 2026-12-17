@@ -249,7 +249,7 @@ def run_generation(plan_id: int) -> None:
                 except Exception as error:
                     return w["week"], None, error
             failed = []
-            with ThreadPoolExecutor(max_workers=4) as pool:
+            with ThreadPoolExecutor(max_workers=2) as pool:
                 futures = [pool.submit(work, w) for w in ow]
                 for fut in as_completed(futures):
                     num, week, err = fut.result()

@@ -1,4 +1,6 @@
-"""Thin client for the Anthropic Messages API (plain `requests`, no SDK needed)."""
+"""LLM client used for the roadmap and suggestions.
+Provider: NVIDIA NIM (OpenAI-compatible chat API) running Nemotron 3 Ultra.
+Function names are unchanged, so no other backend file needs to change."""
 import json
 import os
 import re
@@ -9,52 +11,60 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-API_URL = "https://api.anthropic.com/v1/messages"
+BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
+DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
 
 
 def is_configured() -> bool:
-    return bool(os.getenv("ANTHROPIC_API_KEY"))
+    return bool(os.getenv("NVIDIA_API_KEY"))
 
 
 def model_name() -> str:
-    return os.getenv("ANTHROPIC_MODEL", "claude-sonnet-5-5")
+    return os.getenv("NVIDIA_MODEL", DEFAULT_MODEL)
 
 
-class ClaudeError(RuntimeError):
+class ClaudeError(RuntimeError):  # name kept so existing imports keep working
     pass
 
 
+def _thinking_enabled() -> bool:
+    return os.getenv("NVIDIA_ENABLE_THINKING", "0") == "1"
+
+
 def call_claude(system: str, user: str, max_tokens: int = 4000, temperature: float = 0.6, retries: int = 3) -> str:
-    key = os.getenv("ANTHROPIC_API_KEY")
+    key = os.getenv("NVIDIA_API_KEY")
     if not key:
-        raise ClaudeError("ANTHROPIC_API_KEY is not set.")
+        raise ClaudeError("NVIDIA_API_KEY is not set.")
+    payload = {
+        "model": model_name(),
+        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
+        "max_tokens": max_tokens + (6000 if _thinking_enabled() else 0),  # thinking tokens count too
+        "temperature": temperature,
+        "stream": False,
+        "chat_template_kwargs": {"enable_thinking": _thinking_enabled()},
+    }
+    headers = {"Authorization": f"Bearer {key}", "Accept": "application/json", "Content-Type": "application/json"}
     last_error = "unknown error"
     for attempt in range(retries):
         try:
-            resp = requests.post(
-                API_URL,
-                headers={"x-api-key": key, "anthropic-version": "2023-06-01", "content-type": "application/json"},
-                json={
-                    "model": model_name(),
-                    "max_tokens": max_tokens,
-                    "temperature": temperature,
-                    "system": system,
-                    "messages": [{"role": "user", "content": user}],
-                },
-                timeout=120,
-            )
-            if resp.status_code in (429, 500, 502, 503, 529):
+            resp = requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload, timeout=180)
+            if resp.status_code == 400 and "chat_template" in resp.text and "chat_template_kwargs" in payload:
+                payload.pop("chat_template_kwargs")  # this endpoint does not accept the flag, retry without it
+                continue
+            if resp.status_code in (429, 500, 502, 503, 504):
                 last_error = f"HTTP {resp.status_code}"
-                time.sleep(2 * (attempt + 1))
+                time.sleep(3 * (attempt + 1))
                 continue
             if resp.status_code != 200:
-                raise ClaudeError(f"Anthropic API error {resp.status_code}: {resp.text[:300]}")
-            blocks = resp.json().get("content", [])
-            return "".join(b.get("text", "") for b in blocks if b.get("type") == "text")
+                raise ClaudeError(f"NVIDIA API error {resp.status_code}: {resp.text[:300]}")
+            content = (resp.json()["choices"][0]["message"].get("content") or "")
+            return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
         except requests.RequestException as error:
             last_error = str(error)
-            time.sleep(2 * (attempt + 1))
-    raise ClaudeError(f"Anthropic API unavailable: {last_error}")
+            time.sleep(3 * (attempt + 1))
+        except (KeyError, IndexError, ValueError) as error:
+            raise ClaudeError(f"Unexpected response from NVIDIA API: {error}")
+    raise ClaudeError(f"NVIDIA API unavailable: {last_error}")
 
 
 def extract_json(text: str):
