@@ -1,29 +1,35 @@
-"""LLM client used for the roadmap and suggestions.
-Provider: NVIDIA NIM (OpenAI-compatible chat API) running Nemotron 3 Ultra.
-Function names are unchanged, so no other backend file needs to change."""
+"""LLM client (NVIDIA NIM, OpenAI-compatible API) running Nemotron 3 Ultra.
+File name / function names are kept from v1 so other modules need no change."""
 import json
+import logging
 import os
 import re
 import time
+from pathlib import Path
 
 import requests
 from dotenv import load_dotenv
 
-load_dotenv()
+load_dotenv(Path(__file__).resolve().parents[1] / ".env", override=True)  # backend/.env wins over stale system vars
 
+log = logging.getLogger("devxp.llm")
 BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
 DEFAULT_MODEL = "nvidia/nemotron-3-ultra-550b-a55b"
 
 
+def _key() -> str:
+    return (os.getenv("NVIDIA_API_KEY") or "").strip().strip("\"'")
+
+
 def is_configured() -> bool:
-    return bool(os.getenv("NVIDIA_API_KEY"))
+    return bool(_key())
 
 
 def model_name() -> str:
     return os.getenv("NVIDIA_MODEL", DEFAULT_MODEL)
 
 
-class ClaudeError(RuntimeError):  # name kept so existing imports keep working
+class ClaudeError(RuntimeError):
     pass
 
 
@@ -31,25 +37,26 @@ def _thinking_enabled() -> bool:
     return os.getenv("NVIDIA_ENABLE_THINKING", "0") == "1"
 
 
-def call_claude(system: str, user: str, max_tokens: int = 4000, temperature: float = 0.6, retries: int = 3) -> str:
-    key = os.getenv("NVIDIA_API_KEY")
+def call_messages(messages: list[dict], max_tokens: int = 4000, temperature: float = 0.6, retries: int = 3) -> str:
+    """messages = [{"role": "system"|"user"|"assistant", "content": "..."}]"""
+    key = _key()
     if not key:
         raise ClaudeError("NVIDIA_API_KEY is not set.")
+    if not key.startswith("nvapi-"):
+        raise ClaudeError("NVIDIA_API_KEY looks wrong: it must start with 'nvapi-'. Copy a fresh key from build.nvidia.com.")
     payload = {
-        "model": model_name(),
-        "messages": [{"role": "system", "content": system}, {"role": "user", "content": user}],
-        "max_tokens": max_tokens + (6000 if _thinking_enabled() else 0),  # thinking tokens count too
-        "temperature": temperature,
-        "stream": False,
+        "model": model_name(), "messages": messages, "stream": False, "temperature": temperature,
+        "max_tokens": max_tokens + (6000 if _thinking_enabled() else 0),
         "chat_template_kwargs": {"enable_thinking": _thinking_enabled()},
     }
     headers = {"Authorization": f"Bearer {key}", "Accept": "application/json", "Content-Type": "application/json"}
     last_error = "unknown error"
     for attempt in range(retries):
+        t0 = time.time()
         try:
             resp = requests.post(f"{BASE_URL}/chat/completions", headers=headers, json=payload, timeout=180)
             if resp.status_code == 400 and "chat_template" in resp.text and "chat_template_kwargs" in payload:
-                payload.pop("chat_template_kwargs")  # this endpoint does not accept the flag, retry without it
+                payload.pop("chat_template_kwargs")
                 continue
             if resp.status_code in (429, 500, 502, 503, 504):
                 last_error = f"HTTP {resp.status_code}"
@@ -57,7 +64,9 @@ def call_claude(system: str, user: str, max_tokens: int = 4000, temperature: flo
                 continue
             if resp.status_code != 200:
                 raise ClaudeError(f"NVIDIA API error {resp.status_code}: {resp.text[:300]}")
-            content = (resp.json()["choices"][0]["message"].get("content") or "")
+            data = resp.json()
+            log.info("[LLM] %.1fs usage=%s", time.time() - t0, data.get("usage"))
+            content = data["choices"][0]["message"].get("content") or ""
             return re.sub(r"<think>.*?</think>", "", content, flags=re.DOTALL).strip()
         except requests.RequestException as error:
             last_error = str(error)
@@ -65,6 +74,11 @@ def call_claude(system: str, user: str, max_tokens: int = 4000, temperature: flo
         except (KeyError, IndexError, ValueError) as error:
             raise ClaudeError(f"Unexpected response from NVIDIA API: {error}")
     raise ClaudeError(f"NVIDIA API unavailable: {last_error}")
+
+
+def call_claude(system: str, user: str, max_tokens: int = 4000, temperature: float = 0.6, retries: int = 3) -> str:
+    return call_messages([{"role": "system", "content": system}, {"role": "user", "content": user}],
+                         max_tokens=max_tokens, temperature=temperature, retries=retries)
 
 
 def extract_json(text: str):

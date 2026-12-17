@@ -41,7 +41,7 @@ export default function Jobs() {
       {!!d?.company_types?.length && <><h2 style={{ fontSize: 20 }}>Where to look</h2><div className="grid g2">
         {d.company_types.map((c) => <div key={c.type} className="glass card"><h3>{c.type}</h3><p className="muted small" style={{ margin: '4px 0 10px' }}>{c.why}</p><div className="row wrap">{c.links.map((l) => <a key={l.name} className="chip" href={l.url} target="_blank" rel="noreferrer">{l.name} <ExternalLink size={11} /></a>)}</div></div>)}
       </div></>}
-      {d?.template && <p className="tiny faint">These are template suggestions. Add an ANTHROPIC_API_KEY to the backend for personalised AI picks.</p>}
+      {d?.template && <p className="tiny faint">These are template suggestions. Add NVIDIA_API_KEY to the backend for personalised AI picks.</p>}
     </div>
   );
 }

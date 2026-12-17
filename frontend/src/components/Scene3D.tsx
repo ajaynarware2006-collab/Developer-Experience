@@ -16,8 +16,8 @@ export function Scene3D({ showMan = true }: { showMan?: boolean }) {
   return (
     <div className="scene" ref={ref} onMouseMove={move} onMouseLeave={leave}>
       <div className="stack" ref={stack}>
-        <div className="orb" style={{ width: 160, height: 160, left: '8%', top: '6%', background: 'radial-gradient(circle at 30% 30%,#a99fff,#7c6cff 55%,transparent 70%)', transform: 'translateZ(-80px)', opacity: 0.8 }} />
-        <div className="orb" style={{ width: 110, height: 110, right: '4%', bottom: '10%', background: 'radial-gradient(circle at 30% 30%,#67e8f9,#22d3ee 55%,transparent 70%)', transform: 'translateZ(-40px)', animationDelay: '-3s', opacity: 0.8 }} />
+        <div className="orb" style={{ width: 160, height: 160, left: '8%', top: '6%', background: 'radial-gradient(circle at 30% 30%,#b8d6ee,#94bce0 55%,transparent 70%)', transform: 'translateZ(-80px)', opacity: 0.8 }} />
+        <div className="orb" style={{ width: 110, height: 110, right: '4%', bottom: '10%', background: 'radial-gradient(circle at 30% 30%,#ffd9bf,#ff8a4c 55%,transparent 70%)', transform: 'translateZ(-40px)', animationDelay: '-3s', opacity: 0.8 }} />
         <div className="ring3d" style={{ width: 330, height: 330, left: '14%', top: '16%', transform: 'translateZ(-30px) rotateX(70deg)' }} />
         {showMan && <img className="hero-img" src="/devxp-hero-man.png" alt="" />}
         <div className="fcard" style={{ left: '2%', top: '14%', width: 250, transform: 'translateZ(70px) rotate(-3deg)' }}>
@@ -27,13 +27,13 @@ export function Scene3D({ showMan = true }: { showMan?: boolean }) {
           <div className="tiny faint" style={{ marginTop: 6 }}>3 of 5 tasks done today</div>
         </div>
         <div className="fcard" style={{ left: '0%', bottom: '14%', width: 200, transform: 'translateZ(120px) rotate(2deg)', animationDelay: '-2s' }}>
-          <div className="row"><Flame color="#fbbf24" /><div><b style={{ fontSize: 22 }}>12 days</b><div className="tiny muted">GitHub streak</div></div></div>
+          <div className="row"><Flame color="#ff8a4c" /><div><b style={{ fontSize: 22 }}>12 days</b><div className="tiny muted">GitHub streak</div></div></div>
         </div>
         <div className="fcard" style={{ right: '0%', top: '8%', width: 190, transform: 'translateZ(100px) rotate(3deg)', animationDelay: '-4s' }}>
-          <div className="row"><Code2 color="#22d3ee" /><div><b style={{ fontSize: 22 }}>148</b><div className="tiny muted">LeetCode solved</div></div></div>
+          <div className="row"><Code2 color="#ff8a4c" /><div><b style={{ fontSize: 22 }}>148</b><div className="tiny muted">LeetCode solved</div></div></div>
         </div>
         <div className="fcard" style={{ right: '6%', bottom: '4%', width: 210, transform: 'translateZ(140px) rotate(-2deg)', animationDelay: '-5s' }}>
-          <div className="row"><Users color="#f472b6" /><div><b style={{ fontSize: 22 }}>+9</b><div className="tiny muted">new connections</div></div></div>
+          <div className="row"><Users color="#ffb070" /><div><b style={{ fontSize: 22 }}>+9</b><div className="tiny muted">new connections</div></div></div>
         </div>
       </div>
     </div>

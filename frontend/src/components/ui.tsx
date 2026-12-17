@@ -1,4 +1,5 @@
-import { useEffect, useState, type ReactNode } from 'react';
+import { type ReactNode } from 'react';
+import { toast } from 'sonner';
 import { Check } from 'lucide-react';
 import type { CalDay } from '../types';
 
@@ -10,7 +11,7 @@ export function Ring({ percent, size = 96, stroke = 9, label, sub }: { percent: 
   return (
     <div style={{ position: 'relative', width: size, height: size, flex: 'none' }}>
       <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#7c6cff" /><stop offset="1" stopColor="#22d3ee" /></linearGradient></defs>
+        <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor="#b8d6ee" /><stop offset="1" stopColor="#ff8a4c" /></linearGradient></defs>
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--heat0)" strokeWidth={stroke} />
         <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#${id})`} strokeWidth={stroke} strokeLinecap="round" strokeDasharray={c} strokeDashoffset={off} style={{ transition: 'stroke-dashoffset .8s ease' }} />
       </svg>
@@ -49,9 +50,7 @@ export function StatusBadge({ ok, yes, no }: { ok: boolean; yes: string; no: str
 }
 
 export function useToast() {
-  const [msg, setMsg] = useState('');
-  useEffect(() => { if (!msg) return; const t = setTimeout(() => setMsg(''), 3200); return () => clearTimeout(t); }, [msg]);
-  return { show: setMsg, node: msg ? <div className="toast" role="status">{msg}</div> : null };
+  return { show: (m: string) => { toast(m); }, node: null as ReactNode };
 }
 
 export const initials = (name?: string) => (name || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();

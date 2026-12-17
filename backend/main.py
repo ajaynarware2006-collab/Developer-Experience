@@ -7,6 +7,11 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
+from pathlib import Path  # noqa: E402
+
+_here = Path(__file__).resolve().parent
+load_dotenv(_here / '.env')   # backend/.env
+load_dotenv(_here.parent / '.env')  # or a .env next to the backend folder
 load_dotenv()
 
 import backend.models  # noqa: E402,F401  (registers every table with SQLAlchemy)
@@ -21,6 +26,9 @@ from backend.routers.overview_route import router as overview_router  # noqa: E4
 from backend.routers.profile_route import profile_router  # noqa: E402
 from backend.routers.roadmap_route import roadmap_router  # noqa: E402
 from backend.routers.verification_route import verification_router  # noqa: E402
+from backend.routers.project_route import router as project_router  # noqa: E402
+from backend.routers.resume_route import router as resume_router  # noqa: E402
+from backend.routers.chat_route import router as chat_router  # noqa: E402
 from backend.services import claude_service  # noqa: E402
 from backend.services.notification_service import start_scheduler  # noqa: E402
 
@@ -31,7 +39,7 @@ log = logging.getLogger("devxp")
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)  # creates any missing tables (existing ones are left untouched)
     if not claude_service.is_configured():
-        log.warning("ANTHROPIC_API_KEY not set: roadmaps/suggestions will use built-in templates.")
+        log.warning("NVIDIA_API_KEY not set: roadmaps/suggestions will use built-in templates.")
     if os.getenv("ENABLE_SCHEDULER", "1") != "0":
         start_scheduler()
     yield
@@ -56,7 +64,7 @@ origins = [u.strip().rstrip("/") for u in os.getenv(
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
 
 for r in (auth_router, login_route, verification_router, profile_router, roadmap_router, overview_router,
-          github_router, integrations_router, notification_router):
+          github_router, integrations_router, notification_router, project_router, resume_router, chat_router):
     app.include_router(r)
 
 

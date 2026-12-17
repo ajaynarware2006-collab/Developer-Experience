@@ -11,7 +11,8 @@ from backend.repositories.user_repository import (
     create_user, get_user_by_email, get_user_by_github_id, get_user_by_google_id,
     update_github_data, update_google_data,
 )
-from backend.schemas.user import UserCreate, UserResponse
+from backend.schemas.user import UserCreate
+from backend.services import signup_service
 from backend.services.jwt_service import create_access_token, verify_state_token
 
 load_dotenv()
@@ -74,14 +75,14 @@ def _github_identity(code: str) -> dict:
 
 
 # ---------------------------------------------------------------- signup
-@router.post("/signup", response_model=UserResponse)
+@router.post("/signup")
 def signup_user(data: UserCreate):
-    if len(data.password) < 8:
-        raise HTTPException(422, "Password must be at least 8 characters.")
+    """Does NOT create the account yet: it e-mails a code and keeps a pending sign-up. The account is created on /verifycode."""
     try:
-        return create_user(name=data.name, email=data.email, password=data.password)
-    except ValueError as error:
-        raise HTTPException(409, str(error))
+        signup_service.start_signup(data.name, data.email, data.password)
+    except signup_service.SignupError as error:
+        raise HTTPException(error.status, str(error))
+    return {"pending": True, "email": data.email.strip().lower(), "message": "We sent a 6-digit code to your email. Your account is created once you verify it."}
 
 
 # ---------------------------------------------------------------- github

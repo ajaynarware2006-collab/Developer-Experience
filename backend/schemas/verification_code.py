@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from pydantic import BaseModel, ConfigDict , EmailStr
+from pydantic import BaseModel, ConfigDict, EmailStr
 
 
 class EmailVerificationCreate(BaseModel):
@@ -24,11 +24,11 @@ class EmailVerificationResponse(BaseModel):
     attempts: int
     created_at: datetime
 
+
 class SendVerificationCodeRequest(BaseModel):
-    user_id: int
     email: EmailStr
 
 
 class VerifyCodeRequest(BaseModel):
-    user_id: int
+    email: EmailStr
     code_entered: str

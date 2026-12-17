@@ -8,3 +8,5 @@ from backend.models.verification_code import EmailVerification
 from backend.models.roadmap_plan import RoadmapPlan, TaskProgress
 from backend.models.integration import UserIntegration
 from backend.models.notification import Notification
+from backend.models.project import Project, ProjectFile, Resume
+from backend.models.pending_signup import PendingSignup
