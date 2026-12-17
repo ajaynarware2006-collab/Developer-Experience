@@ -1,40 +1,30 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './api';
 import type { Overview } from './types';
 
-interface DataValue { data: Overview | null; loading: boolean; error: string; reload: () => Promise<void> }
-const Ctx = createContext<DataValue>(null as unknown as DataValue);
-export const useData = () => useContext(Ctx);
+/** Dashboard data, cached by TanStack Query. `reload` refetches; `data` stays available while refetching. */
+export function useData() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['overview'], queryFn: () => api<Overview>('/devxp/overview') });
+  return {
+    data: q.data ?? null,
+    loading: q.isLoading,
+    error: q.error ? (q.error as Error).message : '',
+    reload: async () => { await qc.invalidateQueries({ queryKey: ['overview'] }); },
+  };
+}
 
-export function DataProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<Overview | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
-
-  const reload = useCallback(async () => {
-    try {
-      setData(await api<Overview>('/devxp/overview'));
-      setError('');
-    } catch (e: any) {
-      setError(e.message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => { reload(); }, [reload]);
-
-  // evaluate reminder rules once per session (server applies the "after reminder hour" rule) and surface browser alerts
+/** Runs the reminder rules once per session and shows browser alerts for anything new. */
+export function useReminderCheck() {
+  const qc = useQueryClient();
   useEffect(() => {
     api<{ created: { title: string; message: string }[] }>('/devxp/notifications/check', { method: 'POST' })
       .then((r) => {
-        if (r.created.length) {
-          reload();
-          if ('Notification' in window && Notification.permission === 'granted') r.created.forEach((n) => new Notification(n.title, { body: n.message }));
-        }
+        if (!r.created.length) return;
+        qc.invalidateQueries({ queryKey: ['overview'] });
+        if ('Notification' in window && Notification.permission === 'granted') r.created.forEach((n) => new Notification(n.title, { body: n.message }));
       })
       .catch(() => undefined);
-  }, [reload]);
-
-  return <Ctx.Provider value={{ data, loading, error, reload }}>{children}</Ctx.Provider>;
+  }, [qc]);
 }

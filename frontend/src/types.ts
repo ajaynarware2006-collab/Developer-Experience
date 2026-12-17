@@ -47,3 +47,26 @@ export interface Overview {
   settings: { timezone: string; reminder_hour: number };
 }
 export interface Notice { id: number; kind: string; title: string; message: string; link: string | null; read: boolean; created_at: string }
+
+export interface ProjectFile { id: number; filename: string; content_type: string; size: number; created_at: string }
+export interface Project {
+  id: number; title: string; description: string; tech_stack: string[]; repo_url: string | null; live_url: string | null;
+  highlights: string[]; status: 'idea' | 'in_progress' | 'completed'; source: string; files: ProjectFile[]; updated_at: string;
+}
+export interface ProjectIdea { title: string; pitch: string; why: string; difficulty: string; days: number; tech_stack: string[]; features: string[]; resume_bullets: string[] }
+export interface ResumeData {
+  personal: { name: string; email: string; phone: string; location: string; headline: string; linkedin: string; github: string; portfolio: string };
+  summary: string;
+  education: { school: string; degree: string; field: string; start: string; end: string; grade: string }[];
+  experience: { company: string; role: string; location: string; start: string; end: string; bullets: string[] }[];
+  projects: { project_id: number | null; name: string; tech: string; link: string; bullets: string[] }[];
+  skills: { category: string; items: string[] }[];
+  certifications: { name: string; issuer: string; year: string }[];
+  achievements: string[];
+}
+export interface Ats {
+  score: number; base_score: number; grade: string; word_count: number;
+  breakdown: { name: string; score: number; max: number; tips: string[] }[];
+  jd: { percent: number; matched: string[]; missing: string[]; total: number } | null;
+}
+export interface ChatMsg { role: 'user' | 'assistant'; content: string }

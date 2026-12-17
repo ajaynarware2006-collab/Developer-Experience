@@ -9,7 +9,7 @@ import { Spinner } from '../components/ui';
 import type { User } from '../types';
 
 const PENDING = 'devxp_pending';
-type Pending = { id: number; email: string; autosend?: boolean };
+type Pending = { email: string; autosend?: boolean };
 
 function AuthFrame({ title, subtitle, children }: { title: string; subtitle: string; children: ReactNode }) {
   return (
@@ -63,7 +63,7 @@ export function Login() {
       const e2 = err as ApiError;
       const d = e2.detail as { code?: string; user_id?: number; email?: string } | undefined;
       if (e2.status === 403 && d?.code === 'EMAIL_NOT_VERIFIED') {
-        sessionStorage.setItem(PENDING, JSON.stringify({ id: d.user_id ?? 0, email: d.email ?? '', autosend: true } satisfies Pending));
+        sessionStorage.setItem(PENDING, JSON.stringify({ email: d.email ?? email, autosend: true } satisfies Pending));
         nav('/verify');
       } else setError(e2.message);
     } finally { setBusy(false); }
@@ -92,8 +92,9 @@ export function Signup() {
     e.preventDefault();
     setBusy(true); setError('');
     try {
-      const user = await api<User>('/devxp/signup', { method: 'POST', body: form, auth: false });
-      sessionStorage.setItem(PENDING, JSON.stringify({ id: user.id, email: user.email, autosend: true } satisfies Pending));
+      const r = await api<{ email: string }>('/devxp/signup', { method: 'POST', body: form, auth: false });
+      // nothing is saved yet: the account is created only after the emailed code is verified
+      sessionStorage.setItem(PENDING, JSON.stringify({ email: r.email } satisfies Pending));
       nav('/verify');
     } catch (err) { setError((err as ApiError).message); } finally { setBusy(false); }
   }
@@ -114,6 +115,7 @@ export function Signup() {
 
 export function Verify() {
   const nav = useNavigate();
+  const { login } = useAuth();
   const loc = useLocation();
   const pending: Pending | null = (() => { try { return JSON.parse(sessionStorage.getItem(PENDING) || 'null'); } catch { return null; } })();
   const [digits, setDigits] = useState<string[]>(Array(6).fill(''));
@@ -128,7 +130,7 @@ export function Verify() {
     if (!pending) return;
     setError(''); setNotice('');
     try {
-      await api('/devxp/sendcode', { method: 'POST', body: { user_id: pending.id, email: pending.email }, auth: false });
+      await api('/devxp/sendcode', { method: 'POST', body: { email: pending.email }, auth: false });
       setNotice(`We sent a 6-digit code to ${pending.email}.`);
       setCooldown(45);
     } catch (err) {
@@ -159,14 +161,15 @@ export function Verify() {
     if (code.length < 6) { setError('Enter all 6 digits.'); return; }
     setBusy(true); setError('');
     try {
-      const r = await api<{ success: boolean; message: string }>('/devxp/verifycode', { method: 'POST', body: { user_id: pending!.id, code_entered: code }, auth: false });
+      const r = await api<{ success: boolean; message: string; access_token?: string }>('/devxp/verifycode', { method: 'POST', body: { email: pending!.email, code_entered: code }, auth: false });
       if (!r.success) { setError(r.message); return; }
       sessionStorage.removeItem(PENDING);
-      nav(`/login?verified=1&email=${encodeURIComponent(pending!.email)}`);
+      if (r.access_token) { await login(r.access_token); nav('/onboarding', { replace: true }); } // account now exists: sign straight in
+      else nav(`/login?verified=1&email=${encodeURIComponent(pending!.email)}`);
     } catch (err) { setError((err as ApiError).message); } finally { setBusy(false); }
   }
   return (
-    <AuthFrame title="Verify your email" subtitle="Enter the code we emailed you. It expires in 10 minutes.">
+    <AuthFrame title="Verify your email" subtitle="Enter the 6-digit code we emailed you (valid for 10 minutes). Your account is created only after it is verified.">
       <form onSubmit={submit}>
         <div className="otp" onPaste={paste}>
           {digits.map((d, i) => (

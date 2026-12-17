@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, ExternalLink, Flame, Plug } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Bot, ExternalLink, FileText, Flame, FolderGit2, Plug } from 'lucide-react';
 import { api, timeAgo } from '../api';
 import { useData } from '../data';
 import { GithubIcon, LeetcodeIcon, LinkedinIcon } from '../components/Brand';
@@ -93,6 +93,12 @@ export default function Dashboard() {
             <div className="row between small"><span className="muted">Last activity</span><b>{li.last_activity_at ? timeAgo(li.last_activity_at) : 'unknown'}</b></div>
           </div> : <ConnectHint text="Profile strength, skills to add, post ideas and activity tracking." to="/app/integrations?tab=linkedin" />}
         </Tilt>
+      </div>
+      <div className="grid g3">
+        {[[FolderGit2, 'Projects', 'Add projects, attach files, get AI ideas', '/app/projects'], [FileText, 'Resume builder', 'ATS score, live preview, PDF export', '/app/resume'], [Bot, 'Ask the assistant', 'DEV/XP, your roadmap, interviews', '/app/assistant']].map(([Icon, t, d, to]) => {
+          const I = Icon as typeof Bot;
+          return <Link key={to as string} to={to as string}><Tilt className="glass card" max={4}><div className="row"><div className="iconbtn" style={{ background: 'var(--grad)', color: 'var(--ink)', border: 0 }}><I size={18} /></div><div><b>{t as string}</b><div className="tiny muted">{d as string}</div></div><ArrowRight size={16} style={{ marginLeft: 'auto' }} /></div></Tilt></Link>;
+        })}
       </div>
       {toast.node}
     </div>

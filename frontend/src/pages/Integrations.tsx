@@ -9,7 +9,7 @@ import { Heatmap, ProgressBar, Ring, Skeleton, Spinner, StatusBadge, useToast } 
 import type { GitHubData, LeetCodeData, LinkedInData } from '../types';
 
 type Tab = 'github' | 'leetcode' | 'linkedin' | 'reminders';
-const LANG_COLORS = ['#7c6cff', '#22d3ee', '#f472b6', '#34d399', '#fbbf24', '#fb7185'];
+const LANG_COLORS = ['#ff8a4c', '#b8d6ee', '#f26a21', '#94bce0', '#ffb070', '#7fe2b8'];
 
 export default function Integrations() {
   const [params, setParams] = useSearchParams();
