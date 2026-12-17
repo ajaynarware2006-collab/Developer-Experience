@@ -1,7 +1,7 @@
 """AI roadmap generator.
 Flow: onboarding profile -> (1) outline call: N weeks with goals -> (2) one call per week: 7 days of topics.
 Runs in a background thread; progress is written to roadmap_plans (weeks_done) so the UI can poll.
-If ANTHROPIC_API_KEY is missing or a call keeps failing, the built-in template engine fills the gap."""
+If NVIDIA_API_KEY is missing or a call keeps failing, the built-in template engine fills the gap."""
 import json
 import math
 import re
@@ -77,12 +77,11 @@ Plan overview: {json.dumps(overview)}
 Now detail WEEK {n} of {len(outline['weeks'])}: {json.dumps(week, ensure_ascii=False)}
 
 Write the day-by-day plan for this week: exactly 7 days. The learner has about {minutes} minutes per day.
-- Each day has 2-4 topics whose minutes add up to roughly {minutes} (day 7 should be lighter: revision, mini-project review, planning next week).
+- Each day has 2-3 topics whose minutes add up to roughly {minutes} (day 7 lighter: revision and planning). Keep every title under 12 words.
 - Topics must be specific and actionable, e.g. "Build a REST endpoint with FastAPI + Pydantic validation", not "Learn FastAPI".
 - type is one of: learn, practice, build, revise. Include at least 3 'practice' items in the week (problems / exercises) and at least 2 'build' items.
-- search_query: a short YouTube/Google search phrase that finds a good resource for that topic.
 
-Return JSON: {{"week": {n}, "days": [{{"day": 1, "focus": "short day theme", "topics": [{{"title": "...", "type": "learn", "minutes": 45, "search_query": "..."}}]}}]}}"""
+Return JSON: {{"week": {n}, "days": [{{"day": 1, "focus": "short day theme", "topics": [{{"title": "...", "type": "learn", "minutes": 45}}]}}]}}"""
     data = claude_service.call_claude_json(SYSTEM, prompt, max_tokens=3000)
     return data
 
@@ -249,7 +248,7 @@ def run_generation(plan_id: int) -> None:
                 except Exception as error:
                     return w["week"], None, error
             failed = []
-            with ThreadPoolExecutor(max_workers=2) as pool:
+            with ThreadPoolExecutor(max_workers=4) as pool:
                 futures = [pool.submit(work, w) for w in ow]
                 for fut in as_completed(futures):
                     num, week, err = fut.result()
