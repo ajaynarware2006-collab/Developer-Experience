@@ -102,7 +102,7 @@ export function Signup() {
     <AuthFrame title="Create your account" subtitle="Takes a minute. Your roadmap is next.">
       <OAuthButtons />
       <form onSubmit={submit}>
-        <label className="field">Full name<input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Ajay Narware" /></label>
+        <label className="field">Full name<input className="input" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Your Name" /></label>
         <label className="field">Email<input className="input" type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="you@example.com" /></label>
         <label className="field">Password<input className="input" type="password" required minLength={8} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="At least 8 characters" /></label>
         {error && <div className="err" style={{ marginBottom: 14 }}>{error}</div>}
